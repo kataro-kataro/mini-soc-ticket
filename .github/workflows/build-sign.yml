@@ -67,6 +67,7 @@ jobs:
           severity: HIGH,CRITICAL
           ignore-unfixed: true
           exit-code: "1"
+          trivyignores: .trivyignore # 사유·만료일이 붙은 예외만. 만료되면 다시 실패한다
 
       - name: SBOM 생성 (SPDX)
         uses: anchore/sbom-action@dfcb83b97731532d72be422cbc51ee64adb6fd56 # v0.24.4
