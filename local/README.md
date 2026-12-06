@@ -39,7 +39,7 @@ DIGEST=$(docker buildx imagetools inspect ghcr.io/${OWNER}/mini-soc-ticket:main 
 sed -i.bak "s/sha256:<DIGEST>/${DIGEST}/" local/k8s/deployment.yaml
 kubectl apply -f local/k8s/deployment.yaml
 kubectl -n mst rollout status deploy/mst
-curl -H "Authorization: Bearer dev-analyst" localhost:8080/tickets
+curl -H "Authorization: Bearer dev-analyst" localhost:8080/tickets  # gitleaks:allow (.env.example 의 실습용 더미 토큰)
 ```
 
 ## 4. 막히는지 확인 (핵심)

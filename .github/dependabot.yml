@@ -1,10 +1,13 @@
 # 3·4단계: 의존성 자동 갱신 PR. 액션도 SHA로 고정했으므로 Dependabot이 SHA를 갱신해 준다.
+# cooldown: 새 버전이 나와도 7일 기다린 뒤 PR 을 연다(악성 릴리스가 내려갈 시간을 번다).
 version: 2
 updates:
   - package-ecosystem: pip
     directory: /
     schedule:
       interval: weekly
+    cooldown:
+      default-days: 7
     groups:
       python-deps:
         patterns: ["*"]
@@ -12,11 +15,17 @@ updates:
     directory: /
     schedule:
       interval: weekly
+    cooldown:
+      default-days: 7
   - package-ecosystem: docker
     directory: /
     schedule:
       interval: weekly
+    cooldown:
+      default-days: 7
   - package-ecosystem: terraform
     directory: /terraform
     schedule:
       interval: monthly
+    cooldown:
+      default-days: 7

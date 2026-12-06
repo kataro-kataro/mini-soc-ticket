@@ -27,7 +27,7 @@ pip install -r requirements-dev.txt
 pytest                       # 보안 테스트 26개
 cp .env.example .env && set -a && source .env && set +a
 PYTHONPATH=src uvicorn --factory app.main:create_app --port 8080
-curl -H "Authorization: Bearer dev-analyst" localhost:8080/tickets
+curl -H "Authorization: Bearer dev-analyst" localhost:8080/tickets  # gitleaks:allow (.env.example 의 실습용 더미 토큰)
 ```
 
 ## 처음 올릴 때
