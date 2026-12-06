@@ -1,0 +1,42 @@
+# Trivy 예외 목록. 예외는 최소로, 사유와 만료일(exp)을 함께 남긴다.
+# 만료일이 지나면 예외가 자동으로 풀려 build-sign 이 다시 실패한다 → 그때 다시 판단한다.
+#
+# [2026-12-07 추가, 만료 2026-12-21]
+# 출처: 베이스 이미지 gcr.io/distroless/python3-debian12:nonroot (debian 12.13) 의 OS 패키지.
+#   앱 의존성(requirements.txt)이 아니다. Debian 에는 수정본이 있으나 distroless 최신 빌드에 아직 반영되지 않았다.
+#   (2026-12-07 build-sign 재실행 run 47716419699 에서도 동일 46건 확인)
+# 잔여 위험: python3.11 인터프리터 CVE 는 앱 실행에 실제로 쓰이는 코드다. 해당 모듈을 앱이 쓰는지 만료 전에 검토한다.
+# 계속 운영 확인: rescan.yml 은 이 파일을 읽지 않으므로 Security 탭(container-rescan)에는 계속 보인다.
+# 해제 조건: distroless 갱신 후 build-sign 이 예외 없이 통과하면 이 블록을 지운다.
+
+# libexpat1
+CVE-2024-28757 exp:2026-12-21
+CVE-2025-59375 exp:2026-12-21
+CVE-2026-25210 exp:2026-12-21
+CVE-2026-45186 exp:2026-12-21
+CVE-2026-66046 exp:2026-12-21
+CVE-2026-76957 exp:2026-12-21
+CVE-2026-77214 exp:2026-12-21
+CVE-2026-93990 exp:2026-12-21
+
+# libpython3.11-minimal, libpython3.11-stdlib, python3.11-minimal
+CVE-2025-13836 exp:2026-12-21
+CVE-2025-69534 exp:2026-12-21
+CVE-2026-15308 exp:2026-12-21
+CVE-2026-19445 exp:2026-12-21
+CVE-2026-19553 exp:2026-12-21
+CVE-2026-3644 exp:2026-12-21
+CVE-2026-4224 exp:2026-12-21
+CVE-2026-6100 exp:2026-12-21
+CVE-2026-8328 exp:2026-12-21
+
+# libgssapi-krb5-2, libk5crypto3, libkrb5-3, libkrb5support0
+CVE-2026-40355 exp:2026-12-21
+CVE-2026-40356 exp:2026-12-21
+
+# libssl3
+CVE-2026-45447 exp:2026-12-21
+CVE-2026-84782 exp:2026-12-21
+
+# zlib1g
+CVE-2026-85091 exp:2026-12-21
