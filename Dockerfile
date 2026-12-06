@@ -3,7 +3,7 @@
 # 더 엄격하게 하려면 태그 뒤에 @sha256:<digest> 를 붙여 고정한다.
 
 # ---- build stage: 의존성 설치 (컴파일러 등 빌드 도구는 여기에만) ----
-FROM python:3.11-slim-bookworm AS build
+FROM python:3.15-slim-bookworm AS build
 WORKDIR /build
 COPY requirements.txt .
 RUN pip install --no-cache-dir --target /deps -r requirements.txt
