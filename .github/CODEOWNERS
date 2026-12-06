@@ -1,0 +1,16 @@
+# 기본 소유자 (개인 저장소라면 본인 ID, Organization이면 @org/team)
+*                           @your-id
+
+# 보안 설계 문서, 저장소·파이프라인 설정은 보안 담당 리뷰 필수 (1·3단계)
+/docs/security/             @secops-reviewer
+/.github/                   @secops-reviewer
+/.semgrep/                  @secops-reviewer
+/.gitleaks.toml             @secops-reviewer
+/.pre-commit-config.yaml    @secops-reviewer
+
+# 인증·인가 코드, 인프라, 배포 정책
+/src/app/auth.py            @secops-reviewer
+/src/app/routers/webhook.py @secops-reviewer
+/Dockerfile                 @secops-reviewer
+/terraform/                 @secops-reviewer
+/local/kyverno/             @secops-reviewer

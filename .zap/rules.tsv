@@ -1,0 +1,5 @@
+# ZAP baseline 규칙 조정: 규칙ID, 처리(IGNORE|WARN|FAIL), 설명 (탭 구분)
+# API 서버라 HTML 관련 경고는 무시하고, 보안 헤더 누락은 실패로 처리한다.
+10021	FAIL	(X-Content-Type-Options 누락)
+10020	FAIL	(X-Frame-Options 누락)
+10049	IGNORE	(Non-Storable Content)

@@ -1,0 +1,66 @@
+# 위협 모델(1단계)에서 나온 요구사항을 SAST 룰로 옮긴 것.
+# 각 룰의 metadata에 위협 ID와 요구사항 ID를 남겨 추적한다.
+rules:
+  - id: mst-sql-string-building
+    languages: [python]
+    severity: ERROR
+    message: >-
+      SQL을 문자열로 조립하고 있습니다. 파라미터 바인딩을 쓰세요 (REQ-04, T-05).
+    metadata:
+      threat: T-05
+      requirement: REQ-04
+      cwe: "CWE-89: SQL Injection"
+    pattern-either:
+      - pattern: $CUR.execute(f"...", ...)
+      - pattern: $CUR.execute("..." + $X, ...)
+      - pattern: $CUR.execute("..." % $X, ...)
+      - pattern: $CUR.execute("...".format(...), ...)
+
+  - id: mst-ticket-read-without-authz
+    languages: [python]
+    severity: ERROR
+    message: >-
+      티켓을 조회한 결과를 authorize_ticket()에 넘기지 않았습니다.
+      다른 테넌트 티켓이 노출될 수 있습니다 (REQ-01, T-03).
+    metadata:
+      threat: T-03
+      requirement: REQ-01
+      cwe: "CWE-639: Authorization Bypass Through User-Controlled Key"
+    paths:
+      include:
+        - "src/app/routers/tickets.py"
+    patterns:
+      - pattern: $STORE.get($ID)
+      - pattern-not-inside: authorize_ticket($IDENT, $STORE.get($ID))
+
+  - id: mst-non-constant-time-compare
+    languages: [python]
+    severity: WARNING
+    message: >-
+      서명·토큰을 == 로 비교하고 있습니다. hmac.compare_digest()를 쓰세요 (REQ-02, T-01).
+    metadata:
+      threat: T-01
+      requirement: REQ-02
+      cwe: "CWE-208: Observable Timing Discrepancy"
+    patterns:
+      - pattern-either:
+          - pattern: $A == $B
+          - pattern: $A != $B
+      - metavariable-regex:
+          metavariable: $A
+          regex: (?i).*(signature|token|secret|digest|mac).*
+
+  - id: mst-router-without-auth
+    languages: [python]
+    severity: WARNING
+    message: >-
+      관리자 라우터에는 require_admin 의존성이 걸려 있어야 합니다 (REQ-03, T-04).
+    metadata:
+      threat: T-04
+      requirement: REQ-03
+    paths:
+      include:
+        - "src/app/routers/admin.py"
+    patterns:
+      - pattern: APIRouter(...)
+      - pattern-not: APIRouter(..., dependencies=[..., Depends(require_admin), ...], ...)

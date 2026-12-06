@@ -1,0 +1,13 @@
+# gitleaks 기본 규칙 + 실습 저장소 예외.
+# 예외는 최소로, 경로와 이유를 함께 남긴다.
+title = "mini-soc-ticket gitleaks config"
+
+[extend]
+useDefault = true
+
+[allowlist]
+description = "테스트 전용 더미 값과 예시 파일"
+paths = [
+  '''^tests/''',
+  '''^\.env\.example$''',
+]

@@ -1,0 +1,37 @@
+name: 보안 요구사항
+description: 위협 모델에서 도출한 보안 요구사항
+title: "[SEC-REQ] "
+labels: ["security-requirement"]
+body:
+  - type: input
+    id: threat-id
+    attributes:
+      label: 관련 위협 ID
+      placeholder: T-03
+    validations:
+      required: true
+  - type: dropdown
+    id: risk
+    attributes:
+      label: 위험 등급
+      options: ["높음", "중간", "낮음"]
+    validations:
+      required: true
+  - type: textarea
+    id: requirement
+    attributes:
+      label: 요구사항
+      description: '"~해야 한다" 형태로, 테스트할 수 있게 작성'
+    validations:
+      required: true
+  - type: textarea
+    id: verification
+    attributes:
+      label: 검증 방법
+      description: 단위 테스트, SAST 룰, IaC 스캔, 설정 점검 중 무엇으로 확인하는지
+    validations:
+      required: true
+  - type: input
+    id: asvs
+    attributes:
+      label: ASVS 참조 (선택)

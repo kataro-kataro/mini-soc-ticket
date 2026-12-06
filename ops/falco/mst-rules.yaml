@@ -1,0 +1,22 @@
+# 8단계 로컬 대안: 런타임 탐지 (Falco)
+# distroless 이미지에는 셸이 없다. 셸 실행이 보이면 이미지 바꿔치기나 침해를 의심한다.
+- rule: Shell spawned in mini-soc-ticket container
+  desc: mst 네임스페이스 컨테이너에서 셸 프로세스가 실행됨
+  condition: >
+    spawned_process and container and k8s.ns.name = "mst"
+    and proc.name in (shell_binaries)
+  output: >
+    mst 컨테이너에서 셸 실행 (user=%user.name cmd=%proc.cmdline
+    pod=%k8s.pod.name image=%container.image.repository)
+  priority: CRITICAL
+  tags: [mini_soc_ticket, mitre_execution]
+
+- rule: Unexpected outbound connection from mini-soc-ticket
+  desc: 앱은 외부로 먼저 연결할 일이 거의 없다. 예상 밖 외부 연결은 데이터 유출 징후일 수 있다.
+  condition: >
+    outbound and container and k8s.ns.name = "mst"
+    and not fd.snet in (rfc_1918_addresses)
+  output: >
+    mst 컨테이너의 외부 연결 (pod=%k8s.pod.name dest=%fd.sip:%fd.sport proc=%proc.name)
+  priority: WARNING
+  tags: [mini_soc_ticket, mitre_exfiltration]

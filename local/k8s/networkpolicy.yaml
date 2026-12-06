@@ -1,0 +1,24 @@
+# 기본 차단 후 필요한 트래픽만 허용 (침해 시 횡적 이동·외부 유출 경로 축소)
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: default-deny
+  namespace: mst
+spec:
+  podSelector: {}
+  policyTypes: [Ingress, Egress]
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-mst-ingress
+  namespace: mst
+spec:
+  podSelector:
+    matchLabels:
+      app: mst
+  policyTypes: [Ingress]
+  ingress:
+    - ports:
+        - protocol: TCP
+          port: 8080

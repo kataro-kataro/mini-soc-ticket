@@ -1,0 +1,38 @@
+# 8단계: 배포된 이미지를 매일 다시 스캔한다. 새 CVE는 배포 후에도 계속 나온다.
+# 결과는 Security → Code scanning 에 'container-rescan' 범주로 올라간다.
+name: rescan
+
+on:
+  schedule:
+    - cron: "23 21 * * *" # 매일 06:23 KST
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  rescan:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: read
+      security-events: write
+    steps:
+      - name: 이미지 이름
+        id: name
+        run: echo "image=ghcr.io/${GITHUB_REPOSITORY,,}:main" >> "$GITHUB_OUTPUT"
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          image-ref: ${{ steps.name.outputs.image }}
+          format: sarif
+          output: trivy-rescan.sarif
+          severity: MEDIUM,HIGH,CRITICAL
+      - uses: github/codeql-action/upload-sarif@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
+        with:
+          sarif_file: trivy-rescan.sarif
+          category: container-rescan

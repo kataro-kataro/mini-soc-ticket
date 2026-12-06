@@ -1,0 +1,23 @@
+rule mst_cross_tenant_probing {
+  meta:
+    author = "mini-soc-ticket lab"
+    description = "한 사용자가 10분 안에 다른 테넌트 티켓 접근을 5회 넘게 시도 (IDOR 탐색, T-03)"
+    severity = "MEDIUM"
+    stage = "8 운영"
+
+  events:
+    // 앱 감사 로그: {"log_type":"audit","action":"authz.denied","actor":...}
+    // Cloud Run 로그의 파싱 결과에 맞춰 아래 필드를 조정할 것.
+    $e.metadata.product_event_type = "authz.denied"
+    $e.principal.user.userid = $actor
+
+  match:
+    $actor over 10m
+
+  outcome:
+    $attempts = count($e.metadata.id)
+    $risk_score = 60
+
+  condition:
+    #e > 5
+}

@@ -1,0 +1,24 @@
+diff --git a/terraform/storage.tf b/terraform/storage.tf
+index 8a851a9..028f685 100644
+--- a/terraform/storage.tf
++++ b/terraform/storage.tf
+@@ -5,7 +5,7 @@ resource "google_storage_bucket" "evidence" {
+   location = var.region
+ 
+   uniform_bucket_level_access = true
+-  public_access_prevention    = "enforced"
++  public_access_prevention    = "inherited" # 외부 공유가 급하다는 요청으로 변경
+ 
+   versioning {
+     enabled = true # 증거 변조·삭제 대비
+diff --git a/terraform/storage_share.tf b/terraform/storage_share.tf
+new file mode 100644
+index 0000000..f8f4241
+--- /dev/null
++++ b/terraform/storage_share.tf
+@@ -0,0 +1,5 @@
++resource "google_storage_bucket_iam_member" "share_evidence" {
++  bucket = google_storage_bucket.evidence.name
++  role   = "roles/storage.objectViewer"
++  member = "allUsers"
++}

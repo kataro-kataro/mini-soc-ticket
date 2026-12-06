@@ -1,0 +1,13 @@
+[project]
+name = "mini-soc-ticket"
+version = "0.1.0"
+description = "코드 보안 실습용 샘플 서비스 (Mini SOC Ticket API)"
+requires-python = ">=3.11"
+
+[tool.pytest.ini_options]
+pythonpath = ["src", "."]
+testpaths = ["tests"]
+addopts = "-q"
+
+[tool.bandit]
+exclude_dirs = ["tests", ".venv"]

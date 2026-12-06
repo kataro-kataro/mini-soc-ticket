@@ -1,0 +1,70 @@
+# 이미지는 태그가 아니라 digest 로 지정한다. <OWNER> 와 <DIGEST> 를 바꾼다.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: mst
+  namespace: mst
+  labels:
+    app: mst
+  annotations:
+    # 앱이 설정을 환경 변수로 읽도록 설계됨(12-factor). 파일 마운트로 바꾸는 것은 도전 과제.
+    checkov.io/skip1: CKV_K8S_35=앱 설계상 환경 변수로 시크릿을 읽음
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: mst
+  template:
+    metadata:
+      labels:
+        app: mst
+    spec:
+      automountServiceAccountToken: false # 앱이 쿠버네티스 API 를 쓰지 않으므로 토큰 불필요
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65532 # distroless nonroot
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: app
+          image: ghcr.io/<OWNER>/mini-soc-ticket@sha256:<DIGEST>
+          imagePullPolicy: Always
+          ports:
+            - containerPort: 8080
+          envFrom:
+            - secretRef:
+                name: mst-secrets
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          resources:
+            requests:
+              cpu: 100m
+              memory: 128Mi
+            limits:
+              cpu: 500m
+              memory: 256Mi
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: 8080
+          readinessProbe:
+            httpGet:
+              path: /healthz
+              port: 8080
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: mst
+  namespace: mst
+spec:
+  type: NodePort
+  selector:
+    app: mst
+  ports:
+    - port: 8080
+      targetPort: 8080
+      nodePort: 30080

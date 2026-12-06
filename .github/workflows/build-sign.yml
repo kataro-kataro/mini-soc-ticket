@@ -1,0 +1,136 @@
+# 5·6단계: 이미지 빌드 → 스캔 → SBOM → 서명 → 출처 증명 → (GCP) Artifact Registry 복사 + Binary Authorization 증명
+# 그 다음 7단계 deploy.yml 을 digest와 함께 호출한다.
+#
+# GCP 경로는 저장소 Variables(Settings → Secrets and variables → Actions → Variables)에
+# GCP_PROJECT_ID 가 있을 때만 실행된다. 없으면 GHCR까지만 진행한다(로컬 경로).
+name: build-sign
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "src/**"
+      - "requirements.txt"
+      - "Dockerfile"
+      - ".github/workflows/build-sign.yml"
+      - ".github/workflows/deploy.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write      # GHCR push
+      id-token: write      # cosign keyless 서명, GCP WIF
+      attestations: write  # GitHub artifact attestation
+    outputs:
+      digest: ${{ steps.push.outputs.digest }}
+      image: ${{ steps.name.outputs.image }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: 이미지 이름 (GHCR은 소문자만 허용)
+        id: name
+        run: echo "image=ghcr.io/${GITHUB_REPOSITORY,,}" >> "$GITHUB_OUTPUT"
+
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build and push
+        id: push
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          push: true
+          provenance: false # 출처 증명은 아래 attest 단계에서 별도로 만든다
+          tags: |
+            ${{ steps.name.outputs.image }}:${{ github.sha }}
+            ${{ steps.name.outputs.image }}:main
+
+      # 여기서 실패하면 이미지는 레지스트리에 있지만 서명이 없다.
+      # 7단계 배포 정책이 서명 없는 이미지를 거부하므로 배포되지 않는다.
+      - name: Trivy image scan (digest 기준)
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          image-ref: ${{ steps.name.outputs.image }}@${{ steps.push.outputs.digest }}
+          severity: HIGH,CRITICAL
+          ignore-unfixed: true
+          exit-code: "1"
+
+      - name: SBOM 생성 (SPDX)
+        uses: anchore/sbom-action@dfcb83b97731532d72be422cbc51ee64adb6fd56 # v0.24.4
+        with:
+          image: ${{ steps.name.outputs.image }}@${{ steps.push.outputs.digest }}
+          format: spdx-json
+          output-file: sbom.spdx.json
+
+      - uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
+
+      - name: cosign 서명과 SBOM 증명 (keyless, GitHub OIDC)
+        env:
+          REF: ${{ steps.name.outputs.image }}@${{ steps.push.outputs.digest }}
+        run: |
+          cosign sign --yes "$REF"
+          cosign attest --yes --type spdxjson --predicate sbom.spdx.json "$REF"
+
+      - name: 빌드 출처 증명 (SLSA provenance)
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-name: ${{ steps.name.outputs.image }}
+          subject-digest: ${{ steps.push.outputs.digest }}
+          push-to-registry: true
+
+      # ---------- GCP 경로 (vars.GCP_PROJECT_ID 가 있을 때만) ----------
+      - name: GCP 인증 (Workload Identity Federation, 키 파일 없음)
+        if: ${{ vars.GCP_PROJECT_ID != '' }}
+        uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093 # v3.0.0
+        with:
+          workload_identity_provider: ${{ vars.GCP_WIF_PROVIDER }}
+          service_account: ${{ vars.GCP_BUILD_SA }}
+
+      - uses: google-github-actions/setup-gcloud@aa5489c8933f4cc7a4f7d45035b3b1440c9c10db # v3.0.1
+        if: ${{ vars.GCP_PROJECT_ID != '' }}
+
+      - name: Artifact Registry로 복사 (digest 유지) + Binary Authorization 증명 생성
+        if: ${{ vars.GCP_PROJECT_ID != '' }}
+        env:
+          SRC: ${{ steps.name.outputs.image }}@${{ steps.push.outputs.digest }}
+          DIGEST: ${{ steps.push.outputs.digest }}
+          PROJECT: ${{ vars.GCP_PROJECT_ID }}
+          REGION: ${{ vars.GCP_REGION }}
+          AR_REPO: ${{ vars.AR_REPO }}
+          ATTESTOR: ${{ vars.BINAUTHZ_ATTESTOR }}
+          KEYRING: ${{ vars.KMS_KEYRING }}
+          KEY: ${{ vars.KMS_KEY }}
+        run: |
+          AR_IMAGE="${REGION}-docker.pkg.dev/${PROJECT}/${AR_REPO}/mini-soc-ticket"
+          gcloud auth configure-docker "${REGION}-docker.pkg.dev" --quiet
+          docker buildx imagetools create --tag "${AR_IMAGE}:${GITHUB_SHA}" "$SRC"
+          gcloud beta container binauthz attestations sign-and-create \
+            --project="$PROJECT" \
+            --artifact-url="${AR_IMAGE}@${DIGEST}" \
+            --attestor="$ATTESTOR" --attestor-project="$PROJECT" \
+            --keyversion-project="$PROJECT" --keyversion-location="$REGION" \
+            --keyversion-keyring="$KEYRING" --keyversion-key="$KEY" --keyversion=1
+
+  deploy:
+    needs: build
+    permissions:
+      contents: read
+      id-token: write
+      attestations: read
+    uses: ./.github/workflows/deploy.yml # zizmor: ignore[self-repository]
+    with:
+      digest: ${{ needs.build.outputs.digest }}
+      image: ${{ needs.build.outputs.image }}

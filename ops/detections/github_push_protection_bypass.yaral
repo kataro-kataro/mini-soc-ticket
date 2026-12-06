@@ -1,0 +1,21 @@
+rule github_push_protection_bypass {
+  meta:
+    author = "mini-soc-ticket lab"
+    description = "Secret scanning push protection 을 우회해 시크릿이 포함된 커밋이 push 됨 (T-11)"
+    severity = "HIGH"
+    stage = "8 운영"
+
+  events:
+    $e.metadata.log_type = "GITHUB"
+    $e.metadata.product_event_type = /^secret_scanning_push_protection\.bypass$/
+    $e.principal.user.userid = $actor
+
+  match:
+    $actor over 1h
+
+  outcome:
+    $risk_score = 80
+
+  condition:
+    $e
+}

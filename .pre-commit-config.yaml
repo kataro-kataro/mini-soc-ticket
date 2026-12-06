@@ -1,0 +1,40 @@
+# 2단계: 커밋 전 로컬 검사.
+# 설치: pip install pre-commit && pre-commit install
+# 주의: git commit --no-verify 로 우회할 수 있으므로 CI(4단계)에서 같은 검사를 다시 돌린다.
+repos:
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v6.0.0
+    hooks:
+      - id: check-yaml
+      - id: end-of-file-fixer
+      - id: trailing-whitespace
+      - id: check-added-large-files
+        args: ["--maxkb=500"]
+      - id: detect-private-key
+
+  # 시크릿 하드코딩 탐지 (T-11)
+  - repo: https://github.com/gitleaks/gitleaks
+    rev: v8.30.1
+    hooks:
+      - id: gitleaks
+
+  # Python 보안 린트
+  - repo: https://github.com/PyCQA/bandit
+    rev: 1.9.4
+    hooks:
+      - id: bandit
+        args: ["-c", "pyproject.toml"]
+        additional_dependencies: ["bandit[toml]"]
+
+  # 위협 모델에서 나온 사내 규칙 (.semgrep/)
+  - repo: https://github.com/semgrep/pre-commit
+    rev: v1.188.0
+    hooks:
+      - id: semgrep
+        args: ["--config", ".semgrep/", "--error", "--metrics", "off"]
+
+  # GitHub Actions 워크플로 보안 점검
+  - repo: https://github.com/zizmorcore/zizmor-pre-commit
+    rev: v1.33.1
+    hooks:
+      - id: zizmor

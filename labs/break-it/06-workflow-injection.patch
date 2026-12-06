@@ -1,0 +1,20 @@
+diff --git a/.github/workflows/pr-greeting.yml b/.github/workflows/pr-greeting.yml
+new file mode 100644
+index 0000000..65eb8de
+--- /dev/null
++++ b/.github/workflows/pr-greeting.yml
+@@ -0,0 +1,14 @@
++name: pr-greeting
++on:
++  pull_request_target:
++    types: [opened]
++permissions: write-all
++jobs:
++  greet:
++    runs-on: ubuntu-latest
++    steps:
++      - uses: actions/checkout@v4
++        with:
++          ref: ${{ github.event.pull_request.head.sha }}
++      - run: echo "Thanks for your PR - ${{ github.event.pull_request.title }}"
++      - run: pip install -r requirements.txt && pytest

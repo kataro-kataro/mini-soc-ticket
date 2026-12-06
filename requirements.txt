@@ -1,0 +1,6 @@
+# 런타임 의존성. 버전을 고정하고 Dependabot이 갱신 PR을 올리게 한다 (4단계).
+fastapi==0.165.2
+uvicorn==0.54.0
+pydantic==2.13.5
+pydantic-settings==2.16.4
+python-multipart==0.0.32

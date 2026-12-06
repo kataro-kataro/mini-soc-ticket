@@ -1,0 +1,23 @@
+rule github_protection_weakened {
+  meta:
+    author = "mini-soc-ticket lab"
+    description = "GitHub 브랜치 보호 규칙 또는 Ruleset 이 삭제·완화됨. 파이프라인 통제를 무력화하는 첫 단계일 수 있다."
+    severity = "HIGH"
+    stage = "8 운영"
+
+  events:
+    $e.metadata.log_type = "GITHUB"
+    // GitHub audit log 의 action 값. 필드 위치는 파서 기준으로 확인할 것.
+    $e.metadata.product_event_type = /^(protected_branch\.(destroy|policy_override|update_admin_enforced)|repository_ruleset\.(destroy|update))$/
+    $e.principal.user.userid = $actor
+
+  match:
+    $actor over 1h
+
+  outcome:
+    $risk_score = 70
+    $actions = array_distinct($e.metadata.product_event_type)
+
+  condition:
+    $e
+}
